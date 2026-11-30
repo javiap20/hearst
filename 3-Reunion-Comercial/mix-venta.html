@@ -1254,6 +1254,30 @@ th.th-yoy {
           <div class="income-card-prev" id="income-card-eventos-prev">Año anterior: —</div>
           <div class="income-card-note" id="income-card-eventos-note">—</div>
         </div>
+        <div class="income-card digital digital-metric">
+          <div class="income-card-label">Social</div>
+          <div class="income-card-value" id="income-card-social">—</div>
+          <div class="income-card-prev" id="income-card-social-prev">Año anterior: —</div>
+          <div class="income-card-note" id="income-card-social-note">—</div>
+        </div>
+        <div class="income-card digital digital-metric">
+          <div class="income-card-label">Digital (sin Social)</div>
+          <div class="income-card-value" id="income-card-digital-nosocial">—</div>
+          <div class="income-card-prev" id="income-card-digital-nosocial-prev">Año anterior: —</div>
+          <div class="income-card-note" id="income-card-digital-nosocial-note">—</div>
+        </div>
+        <div class="income-card digital digital-metric">
+          <div class="income-card-label">Digital (sin Display/Vídeo/Programática)</div>
+          <div class="income-card-value" id="income-card-digital-nodisplay">—</div>
+          <div class="income-card-prev" id="income-card-digital-nodisplay-prev">Año anterior: —</div>
+          <div class="income-card-note" id="income-card-digital-nodisplay-note">—</div>
+        </div>
+        <div class="income-card digital digital-metric">
+          <div class="income-card-label">Digital (sin Display/Vídeo/Programática/Social)</div>
+          <div class="income-card-value" id="income-card-digital-core">—</div>
+          <div class="income-card-prev" id="income-card-digital-core-prev">Año anterior: —</div>
+          <div class="income-card-note" id="income-card-digital-core-note">—</div>
+        </div>
       </div>
     </section>
   </div>
@@ -1643,6 +1667,14 @@ function renderIncomeSummary(){
   const prevDigital=prevRows.filter(r=>r._canal==='DIGITAL');
   const prevPrint=prevRows.filter(r=>r._canal==='PRINT');
   const prevEventos=prevRows.filter(r=>r._canal==='EVENTOS');
+  const socialOnly=rs=>rs.filter(r=>String(r._fam||'').trim()==='Social Networks');
+  const withoutSocial=rs=>rs.filter(r=>String(r._fam||'').trim()!=='Social Networks');
+  const excludedDisplayFamilies=new Set(['display','programatica display directo','programatica display indirecto','video','video programatico directo','video programatico indirecto']);
+  const withoutDisplayVideo=rs=>rs.filter(r=>{
+    const fam=norm(String(r._fam||'').trim());
+    return !excludedDisplayFamilies.has(fam);
+  });
+  const withoutSocialAndDisplay=rs=>withoutDisplayVideo(rs).filter(r=>norm(String(r._fam||'').trim())!=='social networks');
   const sumRows=rs=>rs.reduce((s,r)=>s+(Number(r._ingreso)||0),0);
   const d=sumRows(rowsDigital),p=sumRows(rowsPrint),e=sumRows(rowsEventos),total=d+p+e;
   const pd=sumRows(prevDigital),pp=sumRows(prevPrint),pe=sumRows(prevEventos),ptotal=pd+pp+pe;
@@ -1650,6 +1682,14 @@ function renderIncomeSummary(){
   if(subtitle) subtitle.textContent=(selectedYear==='all'?'Todos los años':selectedYear)+' · '+selectedMonthsText()+' · Digital + Print + Eventos';
   setIncomeCard('total',total,rows,ptotal,prevYear,hasPrevYear);
   setIncomeCard('digital',d,rowsDigital,pd,prevYear,hasPrevYear);
+  const dNoSocial=withoutSocial(rowsDigital),pdNoSocial=withoutSocial(prevDigital);
+  const dNoDisplay=withoutDisplayVideo(rowsDigital),pdNoDisplay=withoutDisplayVideo(prevDigital);
+  const dCore=withoutSocialAndDisplay(rowsDigital),pdCore=withoutSocialAndDisplay(prevDigital);
+  const social=socialOnly(rowsDigital),prevSocial=socialOnly(prevDigital);
+  setIncomeCard('digital-nosocial',sumRows(dNoSocial),dNoSocial,sumRows(pdNoSocial),prevYear,hasPrevYear);
+  setIncomeCard('digital-nodisplay',sumRows(dNoDisplay),dNoDisplay,sumRows(pdNoDisplay),prevYear,hasPrevYear);
+  setIncomeCard('digital-core',sumRows(dCore),dCore,sumRows(pdCore),prevYear,hasPrevYear);
+  setIncomeCard('social',sumRows(social),social,sumRows(prevSocial),prevYear,hasPrevYear);
   setIncomeCard('print',p,rowsPrint,pp,prevYear,hasPrevYear);
   setIncomeCard('eventos',e,rowsEventos,pe,prevYear,hasPrevYear);
   const totalNote=document.getElementById('income-card-total-note');
